@@ -1,0 +1,77 @@
+# =============================================================================
+# Security: Environment Variables, Secrets & Encryption Keys
+# =============================================================================
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.crt
+*.csr
+*.p12
+*.pfx
+*.jks
+*.keystore
+*.secret
+credentials.json
+service-account*.json
+secrets/
+.secrets/
+
+# =============================================================================
+# Local Data Artifacts, Databases & Scratch Workspace
+# (Prevents committing local PII/test dumps or large binary data files)
+# =============================================================================
+workspace/*
+!workspace/.gitkeep
+my_adrs/
+*.duckdb
+*.duckdb.wal
+*.db
+*.sqlite
+*.sqlite3
+*.parquet
+*.parquet.tmp
+*.ndjson
+spark-warehouse/
+metastore_db/
+derby.log
+
+# =============================================================================
+# Docker Local Overrides
+# =============================================================================
+docker-compose.override.yml
+compose.override.yml
+
+# =============================================================================
+# Python Bytecode, Virtual Environments, Build & Caches
+# =============================================================================
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+env/
+ENV/
+build/
+dist/
+*.egg-info/
+.eggs/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.tox/
+.coverage
+htmlcov/
+
+# =============================================================================
+# Logs, IDEs & OS Files
+# =============================================================================
+*.log
+.vscode/
+.idea/
+*.swp
+*.swo
+.DS_Store
+Thumbs.db
+desktop.ini
