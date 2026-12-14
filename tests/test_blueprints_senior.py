@@ -1,18 +1,19 @@
-import pytest
-from blueprints.s07_pane_feature_engine import CardTransaction, UnifiedPaneFeatureEngine
-from blueprints.s08_crypto_shredder import (
+from datetime import datetime, timezone
+from blueprints.s07_pane_feature_engine.s07_pane_feature_engine import CardTransaction, UnifiedPaneFeatureEngine
+from blueprints.s08_crypto_shredder.s08_crypto_shredder import (
     CryptoShredderConfig,
     InMemoryPiiKeyVault,
     PiiCryptoTransformer,
 )
-from blueprints.s09_finops_governor import IcebergFinOpsGovernor, TableStorageStats
-from blueprints.s10_sovereign_wap_gate import RegionalStationMetric, SovereignMeshWapGate
+from blueprints.s09_finops_governor.s09_finops_governor import IcebergFinOpsGovernor, TableStorageStats
+from blueprints.s10_sovereign_wap_gate.s10_sovereign_wap_gate import RegionalStationMetric, SovereignMeshWapGate
 
 def test_s07_pane_feature_engine_windows_and_eviction() -> None:
     engine = UnifiedPaneFeatureEngine()
     v1 = engine.process_event(CardTransaction("t1", "card_A", "m1", 1000, 10_000))
     v2 = engine.process_event(CardTransaction("t2", "card_A", "m2", 2500, 10_300))
     v3 = engine.process_event(CardTransaction("t3", "card_A", "m1", 500, 12_000))
+    assert v1.tx_count_10m == 1
     assert v2.tx_count_10m == 2
     assert v2.sum_amount_1h_cents == 3500
     assert v2.distinct_merchants_24h == 2
@@ -33,7 +34,10 @@ def test_s08_crypto_shredding_erases_pii_and_preserves_financials() -> None:
 
 def test_s09_finops_governor_blocks_full_scans_and_routes_mega_tenants() -> None:
     stats = TableStorageStats("fact_tenant_events", total_size_gb=18000.0, total_days=1095, bucket_count=16)
-    governor = IcebergFinOpsGovernor(stats)
+    governor = IcebergFinOpsGovernor(
+        stats,
+        clock=lambda: datetime(2026, 12, 14, tzinfo=timezone.utc),
+    )
     bad = governor.evaluate("SELECT * FROM fact_tenant_events", tenant_id=None, is_mega_tenant=False)
     assert bad.allowed is False
     unpruned = governor.evaluate("SELECT count(*) FROM fact_tenant_events", tenant_id=None, is_mega_tenant=False)

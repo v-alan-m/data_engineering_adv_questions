@@ -1,0 +1,16 @@
+# Core Python blueprint & local execution dependencies (Python >= 3.11)
+duckdb>=1.1.0
+pyarrow>=17.0.0
+cryptography>=43.0.0
+
+# Client libraries for optional Docker Compose lab services (Postgres, Kafka, Valkey)
+psycopg[binary]>=3.2.0
+kafka-python-ng>=2.2.2
+redis>=5.1.0
+
+# Testing & linting
+pytest>=8.3.0
+ruff>=0.6.0
+
+# Optional: Spark blueprint (blueprints/s05_skew_salted_join) — requires a local Java JDK
+# pyspark>=3.5.0

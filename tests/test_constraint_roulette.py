@@ -1,5 +1,4 @@
 from pathlib import Path
-import pytest
 from tools.constraint_roulette import (
     AdrCompletenessGrader,
     AdrScaffoldWriter,
