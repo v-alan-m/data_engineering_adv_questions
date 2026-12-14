@@ -8,7 +8,7 @@ Open-source Data Engineering architecture drills (`tools/constraint_roulette.py`
 
 ### Prerequisites
 - **Python 3.11+**
-- *(Optional)* **Java JDK** only if you want to run the PySpark blueprint (`blueprints/s05_skew_salted_join/s05_skew_salted_join.py`).
+- *(Optional)* **Java JDK** only if you want to run the PySpark blueprint (`blueprints/s05_skew_salted_join/s05_skew_salted_join.py`): **JDK 17+** for PySpark 4.x (recommended), or **JDK 8/11** if pinning `pyspark<4.0`. Ensure `JAVA_HOME` points to that JDK if multiple Java versions are installed.
 
 ### Steps
 
@@ -32,7 +32,11 @@ Open-source Data Engineering architecture drills (`tools/constraint_roulette.py`
 
    If you also want to run the Spark skew-join blueprint (`s05_skew_salted_join`), install PySpark:
    ```bash
+   # Requires Java 17+ (installs latest PySpark 4.x)
    python -m pip install "pyspark>=3.5.0"
+
+   # If using Java 8 or 11 instead, pin PySpark 3.5.x:
+   python -m pip install "pyspark>=3.5.0,<4.0"
    ```
 
 3. **Run the Constraint Roulette CLI:**
@@ -155,9 +159,9 @@ Use this quick-reference matrix to see which commands are required **every time*
 | :--- | :--- | :--- | :--- |
 | **Create virtual environment** | `python -m venv .venv` | One-time setup (or when recreating `.venv`) | Always use `python -m venv` so the environment matches your target Python 3.11+ interpreter. |
 | **Install project dependencies** | `python -m pip install -r requirements.txt` | Initial setup & whenever `requirements.txt` changes | Prefer `python -m pip` over bare `pip` (especially on Windows) so packages always install into the active interpreter/venv. |
-| **Install optional PySpark** | `python -m pip install "pyspark>=3.5.0"` | Conditional — only if running `s05_skew_salted_join` | Requires a local Java JDK; not needed for the CLI, tests, or the other 9 blueprints. |
-| **Run full test suite** | `python -m pytest -v tests/` | **Always use `python -m`** when running tests | **Mandatory in this repo:** bare `pytest` does not add the repo root to `sys.path`, causing `ModuleNotFoundError` for `blueprints` / `tools`. `python -m pytest` fixes this automatically. |
-| **Run a single test file or blueprint** | `python -m pytest -v tests/test_blueprints_senior.py` or `python -m pytest -v tests/ -k s08` | Conditional — when iterating on a specific blueprint or test | Same `python -m pytest` rule applies so local imports resolve cleanly. |
+| **Install optional PySpark** | `python -m pip install "pyspark>=3.5.0"` | Conditional — only if running `s05_skew_salted_join` | Requires a local Java JDK (**JDK 17+** for PySpark 4.x, or pin `"pyspark>=3.5.0,<4.0"` for JDK 8/11); not needed for the CLI, tests, or the other 9 blueprints. |
+| **Run full test suite** | `python -m pytest -v tests/` | Recommended on every test run | `pyproject.toml` already configures `pythonpath = ["."]`, so bare `pytest` works when `.venv` is active; `python -m pytest` is still recommended on Windows/multi-Python setups so tests always run against the active interpreter. |
+| **Run a single test file or blueprint** | `python -m pytest -v tests/test_blueprints_senior.py` or `python -m pytest -v tests/ -k s08` | Conditional — when iterating on a specific blueprint or test | Same `python -m pytest` best practice applies. |
 | **Lint Python code** | `python -m ruff check tools/ blueprints/ tests/` | Before committing or after code edits | `python -m ruff` avoids `ruff: command not found` if your venv's `Scripts/` or `bin/` folder is not on `PATH` (bare `ruff` works when the venv is active). |
 | **Start an architecture drill** | `python tools/constraint_roulette.py --tier senior --timer` *(or `python -m tools.constraint_roulette --tier senior --timer`)* | Daily / on demand | Both forms work from the repo root. Add `--help` to see all flags (`--tier`, `--constraints`, `--minutes`, `--seed`, `--out-dir`, `--naming`, `--timer`). |
 | **Grade a single ADR** | `python tools/constraint_roulette.py --grade adrs/001-raw-log-ingestion-storage-format.md` | After writing or editing an ADR | Runs the structural completeness linter against one file. |
@@ -165,9 +169,8 @@ Use this quick-reference matrix to see which commands are required **every time*
 | **Validate Docker Compose + `.env`** | `docker compose config` | Conditional — Docker only (before first start or after editing `.env` / `docker-compose.yml`) | Catches missing `.env` variables or YAML syntax issues before launching containers. |
 | **Start / check / stop Docker lab** | `docker compose up -d` / `docker compose ps` / `docker compose down` / `docker compose down -v` | Conditional — Docker only | Use `down` to preserve MinIO/Postgres data volumes, or `down -v` for a clean wipe. |
 
-### Quick Rule of Thumb: Always vs. Conditional `python -m`
-- **Always required (`python -m pytest`):** Use `python -m pytest` every time you run tests from the repo root (until/unless `pythonpath = ["."]` is configured in `pyproject.toml`).
-- **Best practice everywhere (`python -m venv`, `python -m pip`, `python -m ruff`):** Safe to use all the time; prevents subtle Windows/multi-Python `PATH` bugs where bare `pip` or `ruff` invokes the wrong Python installation.
+### Quick Rule of Thumb: When to Use `python -m`
+- **Best practice everywhere (`python -m venv`, `python -m pip`, `python -m pytest`, `python -m ruff`):** Safe to use all the time; prevents subtle Windows/multi-Python `PATH` bugs where bare `pip`, `pytest`, or `ruff` invokes the wrong Python installation. (`pyproject.toml` sets `pythonpath = ["."]`, so bare `pytest` also works when `.venv` is active.)
 - **Interchangeable (`python tools/constraint_roulette.py` vs. `python -m tools.constraint_roulette`):** Use whichever you prefer when running from the repository root.
 
 ---
@@ -181,13 +184,13 @@ System Instruction: Act as a Principal Software Architect and Staff Data Enginee
 4. **Unit Testing & Edge Cases:** Provide a clean `pytest` test suite covering deterministic seeding, incompatible constraint filtering, path traversal/slug sanitization, and CLI argument validation.
 
 # 1. Random 15-minute drill across any tier (entry, mid, senior) with live countdown timer
-python constraint_roulette.py --timer
+python tools/constraint_roulette.py --timer
 
 # 2. Senior-only drill with 3 stacked constraints and a 20-minute timebox
-python constraint_roulette.py --tier senior --constraints 3 --minutes 20 --timer
+python tools/constraint_roulette.py --tier senior --constraints 3 --minutes 20 --timer
 
 # 3. Reproducible drill for peer mock interviews (share the integer seed)
-python constraint_roulette.py --tier mid --seed 42
+python tools/constraint_roulette.py --tier mid --seed 42
 
 # 4. Entry-level drill saved to a custom ADR folder without starting the countdown timer
-python constraint_roulette.py --tier entry --constraints 1 --out-dir ./my_adrs
+python tools/constraint_roulette.py --tier entry --constraints 1 --out-dir ./my_adrs
