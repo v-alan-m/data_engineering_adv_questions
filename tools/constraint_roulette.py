@@ -1,13 +1,14 @@
-from abc import ABC, abstractmethod
 import argparse
-from dataclasses import dataclass
-from datetime import datetime, timezone
-from enum import Enum
-from pathlib import Path
+import glob
 import random
 import re
 import sys
 import time
+from abc import ABC, abstractmethod
+from dataclasses import dataclass
+from datetime import UTC, datetime
+from enum import Enum
+from pathlib import Path
 from typing import Literal
 
 
@@ -371,7 +372,7 @@ class DrillGenerator:
             blocked_codes.add(candidate.code)
             blocked_codes.update(candidate.incompatible_codes)
 
-        now_utc = datetime.now(timezone.utc)
+        now_utc = datetime.now(UTC)
         session_id = (
             f"DRILL-{now_utc.strftime('%Y%m%d-%H%M%S')}-{chosen_scenario.scenario_id}"
         )
@@ -679,8 +680,17 @@ class RouletteCliApp:
             )
 
     def _handle_grade(self, target_paths: list[Path]) -> None:
-        all_passed = True
+        resolved_paths: list[Path] = []
         for path in target_paths:
+            raw = str(path)
+            if glob.has_magic(raw):
+                matches = sorted(Path(p) for p in glob.glob(raw))
+                resolved_paths.extend(matches or [path])
+            else:
+                resolved_paths.append(path)
+
+        all_passed = True
+        for path in resolved_paths:
             report = self._grader.grade(path)
             status_label = "PASS" if report.passed else "NEEDS WORK"
             print("=" * 72)

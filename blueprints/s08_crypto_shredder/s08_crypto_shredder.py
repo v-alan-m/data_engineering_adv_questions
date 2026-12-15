@@ -1,7 +1,8 @@
-from abc import ABC, abstractmethod
-from dataclasses import dataclass
 import base64
 import os
+from abc import ABC, abstractmethod
+from dataclasses import dataclass
+
 from cryptography.hazmat.primitives.ciphers.aead import AESGCM
 
 

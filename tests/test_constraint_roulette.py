@@ -1,4 +1,5 @@
 from pathlib import Path
+
 from tools.constraint_roulette import (
     AdrCompletenessGrader,
     AdrScaffoldWriter,
@@ -6,6 +7,7 @@ from tools.constraint_roulette import (
     DrillGenerator,
     InMemoryDataEngRepository,
 )
+
 
 def test_drill_generator_deterministic_seed_and_incompatibility() -> None:
     repo = InMemoryDataEngRepository()

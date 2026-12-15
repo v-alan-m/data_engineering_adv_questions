@@ -1,8 +1,9 @@
-from abc import ABC, abstractmethod
-from dataclasses import dataclass, field
-from datetime import datetime, timezone
 import json
-from typing import Any, Callable
+from abc import ABC, abstractmethod
+from collections.abc import Callable
+from dataclasses import dataclass, field
+from datetime import UTC, datetime
+from typing import Any, ClassVar
 
 
 @dataclass(frozen=True)
@@ -36,20 +37,19 @@ class SchemaContract(ABC):
     @abstractmethod
     def validate_and_coerce(self, payload: dict[str, Any]) -> tuple[dict[str, Any], set[str]]:
         """Returns (coerced_record, new_optional_fields) or raises ValueError/TypeError."""
-        pass
 
 
 class ShipmentEventContractV1(SchemaContract):
     """Enforces strict types on required fields while permitting safe additive optional fields."""
 
-    REQUIRED_TYPES: dict[str, type | tuple[type, ...]] = {
+    REQUIRED_TYPES: ClassVar[dict[str, type | tuple[type, ...]]] = {
         "event_id": str,
         "shipment_id": str,
         "postal_code": str,
         "weight_kg": (int, float),
     }
 
-    KNOWN_OPTIONAL_TYPES: dict[str, type | tuple[type, ...]] = {
+    KNOWN_OPTIONAL_TYPES: ClassVar[dict[str, type | tuple[type, ...]]] = {
         "hub_code": str,
         "is_fragile": bool,
     }
@@ -91,7 +91,7 @@ class ContractRouter:
 
     def __init__(self, contract: SchemaContract, clock: Callable[[], datetime] | None = None) -> None:
         self._contract = contract
-        self._clock = clock or (lambda: datetime.now(timezone.utc))
+        self._clock = clock or (lambda: datetime.now(UTC))
 
     def route_batch(self, raw_json_messages: list[str]) -> RoutingResult:
         result = RoutingResult()
@@ -101,7 +101,7 @@ class ContractRouter:
             try:
                 parsed = json.loads(raw_msg)
                 if not isinstance(parsed, dict):
-                    raise ValueError("JSON root must be an object")
+                    raise TypeError("JSON root must be an object")
                 coerced, new_cols = self._contract.validate_and_coerce(parsed)
                 result.valid_records.append(coerced)
                 result.detected_new_optional_fields.update(new_cols)

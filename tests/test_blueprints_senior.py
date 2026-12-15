@@ -1,12 +1,23 @@
-from datetime import datetime, timezone
-from blueprints.s07_pane_feature_engine.s07_pane_feature_engine import CardTransaction, UnifiedPaneFeatureEngine
+from datetime import UTC, datetime
+
+from blueprints.s07_pane_feature_engine.s07_pane_feature_engine import (
+    CardTransaction,
+    UnifiedPaneFeatureEngine,
+)
 from blueprints.s08_crypto_shredder.s08_crypto_shredder import (
     CryptoShredderConfig,
     InMemoryPiiKeyVault,
     PiiCryptoTransformer,
 )
-from blueprints.s09_finops_governor.s09_finops_governor import IcebergFinOpsGovernor, TableStorageStats
-from blueprints.s10_sovereign_wap_gate.s10_sovereign_wap_gate import RegionalStationMetric, SovereignMeshWapGate
+from blueprints.s09_finops_governor.s09_finops_governor import (
+    IcebergFinOpsGovernor,
+    TableStorageStats,
+)
+from blueprints.s10_sovereign_wap_gate.s10_sovereign_wap_gate import (
+    RegionalStationMetric,
+    SovereignMeshWapGate,
+)
+
 
 def test_s07_pane_feature_engine_windows_and_eviction() -> None:
     engine = UnifiedPaneFeatureEngine()
@@ -36,7 +47,7 @@ def test_s09_finops_governor_blocks_full_scans_and_routes_mega_tenants() -> None
     stats = TableStorageStats("fact_tenant_events", total_size_gb=18000.0, total_days=1095, bucket_count=16)
     governor = IcebergFinOpsGovernor(
         stats,
-        clock=lambda: datetime(2026, 12, 14, tzinfo=timezone.utc),
+        clock=lambda: datetime(2026, 12, 14, tzinfo=UTC),
     )
     bad = governor.evaluate("SELECT * FROM fact_tenant_events", tenant_id=None, is_mega_tenant=False)
     assert bad.allowed is False

@@ -1,14 +1,32 @@
-from datetime import datetime
 import json
+from datetime import datetime
 from pathlib import Path
+
 import duckdb
 import pyarrow as pa
 import pyarrow.parquet as pq
-from blueprints.s01_json_to_parquet.s01_json_to_parquet import IngestionConfig, JsonToParquetConverter
-from blueprints.s02_scd2_loader.s02_scd2_loader import DuckDbScd2CustomerLoader, Scd2Config
-from blueprints.s03_bounded_deduplicator.s03_bounded_deduplicator import BoundedWindowDeduplicator, DeduplicationConfig
-from blueprints.s04_cdc_lsn_applier.s04_cdc_lsn_applier import CdcEvent, IcebergStyleCdcApplier
-from blueprints.s06_contract_router.s06_contract_router import ContractRouter, ShipmentEventContractV1
+
+from blueprints.s01_json_to_parquet.s01_json_to_parquet import (
+    IngestionConfig,
+    JsonToParquetConverter,
+)
+from blueprints.s02_scd2_loader.s02_scd2_loader import (
+    DuckDbScd2CustomerLoader,
+    Scd2Config,
+)
+from blueprints.s03_bounded_deduplicator.s03_bounded_deduplicator import (
+    BoundedWindowDeduplicator,
+    DeduplicationConfig,
+)
+from blueprints.s04_cdc_lsn_applier.s04_cdc_lsn_applier import (
+    CdcEvent,
+    IcebergStyleCdcApplier,
+)
+from blueprints.s06_contract_router.s06_contract_router import (
+    ContractRouter,
+    ShipmentEventContractV1,
+)
+
 
 def test_s01_json_to_parquet_atomic_and_idempotent(tmp_path: Path) -> None:
     raw_file = tmp_path / "raw.ndjson"

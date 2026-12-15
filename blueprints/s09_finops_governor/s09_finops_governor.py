@@ -1,8 +1,9 @@
+import re
 from abc import ABC, abstractmethod
 from collections.abc import Callable
 from dataclasses import dataclass
-from datetime import datetime, timezone
-import re
+from datetime import UTC, datetime
+
 
 @dataclass(frozen=True)
 class TableStorageStats:
@@ -36,14 +37,14 @@ class IcebergFinOpsGovernor(QueryCostPolicy):
         clock: Callable[[], datetime] | None = None,
     ) -> None:
         self._stats = stats
-        self._clock = clock or (lambda: datetime.now(timezone.utc))
+        self._clock = clock or (lambda: datetime.now(UTC))
 
     def _extract_date_range_days(self, sql: str) -> int:
         matches = re.findall(r"event_date\s*(?:>=|BETWEEN)\s*'(\d{4}-\d{2}-\d{2})'", sql, re.IGNORECASE)
         if not matches:
             return self._stats.total_days
         try:
-            start_dt = datetime.strptime(matches[0], "%Y-%m-%d").replace(tzinfo=timezone.utc)
+            start_dt = datetime.strptime(matches[0], "%Y-%m-%d").replace(tzinfo=UTC)
             delta_days = max(1, (self._clock() - start_dt).days)
             return min(delta_days, self._stats.total_days)
         except ValueError:

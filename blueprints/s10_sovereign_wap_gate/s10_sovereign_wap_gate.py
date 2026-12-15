@@ -1,6 +1,7 @@
+import hashlib
 from abc import ABC, abstractmethod
 from dataclasses import dataclass
-import hashlib
+
 
 @dataclass(frozen=True)
 class RegionalStationMetric:
@@ -40,7 +41,7 @@ class SovereignMeshWapGate(DataProductGate):
         self._salt = salt
 
     def _pseudonymize_cluster(self, raw_cluster_id: str) -> str:
-        digest = hashlib.sha256(f"{self._salt}:{raw_cluster_id}".encode("utf-8")).hexdigest()
+        digest = hashlib.sha256(f"{self._salt}:{raw_cluster_id}".encode()).hexdigest()
         return f"{self._region}-CL-{digest[:12]}"
 
     def sanitize_and_audit(

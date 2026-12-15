@@ -1,6 +1,8 @@
 from abc import ABC, abstractmethod
 from dataclasses import dataclass
 from datetime import datetime, timedelta
+from typing import Self
+
 import duckdb
 
 
@@ -114,7 +116,7 @@ class BoundedWindowDeduplicator(EventProcessor):
     def close(self) -> None:
         self._conn.close()
 
-    def __enter__(self) -> "BoundedWindowDeduplicator":
+    def __enter__(self) -> Self:
         return self
 
     def __exit__(self, exc_type, exc_val, exc_tb) -> None:

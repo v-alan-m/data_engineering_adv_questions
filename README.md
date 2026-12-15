@@ -165,13 +165,103 @@ Use this quick-reference matrix to see which commands are required **every time*
 | **Lint Python code** | `python -m ruff check tools/ blueprints/ tests/` | Before committing or after code edits | `python -m ruff` avoids `ruff: command not found` if your venv's `Scripts/` or `bin/` folder is not on `PATH` (bare `ruff` works when the venv is active). |
 | **Start an architecture drill** | `python tools/constraint_roulette.py --tier senior --timer` *(or `python -m tools.constraint_roulette --tier senior --timer`)* | Daily / on demand | Both forms work from the repo root. Add `--help` to see all flags (`--tier`, `--constraints`, `--minutes`, `--seed`, `--out-dir`, `--naming`, `--timer`). |
 | **Grade a single ADR** | `python tools/constraint_roulette.py --grade adrs/001-raw-log-ingestion-storage-format.md` | After writing or editing an ADR | Runs the structural completeness linter against one file. |
-| **Grade all ADRs at once** | **PowerShell:** `python tools/constraint_roulette.py --grade (Get-ChildItem adrs/*.md)`<br>**macOS/Linux/Git Bash:** `python tools/constraint_roulette.py --grade adrs/*.md` | Conditional — bulk-checking all ADRs | Windows PowerShell does **not** expand `adrs/*.md` for external commands, so wrap it in `(Get-ChildItem adrs/*.md)` on PowerShell. |
+| **Grade all ADRs at once** | `python tools/constraint_roulette.py --grade adrs/*.md` | Conditional — bulk-checking all ADRs | Wildcard expansion is built into `--grade`, so `adrs/*.md` works identically in Command Prompt (`cmd.exe`), PowerShell, Git Bash, macOS, and Linux. |
 | **Validate Docker Compose + `.env`** | `docker compose config` | Conditional — Docker only (before first start or after editing `.env` / `docker-compose.yml`) | Catches missing `.env` variables or YAML syntax issues before launching containers. |
 | **Start / check / stop Docker lab** | `docker compose up -d` / `docker compose ps` / `docker compose down` / `docker compose down -v` | Conditional — Docker only | Use `down` to preserve MinIO/Postgres data volumes, or `down -v` for a clean wipe. |
 
 ### Quick Rule of Thumb: When to Use `python -m`
 - **Best practice everywhere (`python -m venv`, `python -m pip`, `python -m pytest`, `python -m ruff`):** Safe to use all the time; prevents subtle Windows/multi-Python `PATH` bugs where bare `pip`, `pytest`, or `ruff` invokes the wrong Python installation. (`pyproject.toml` sets `pythonpath = ["."]`, so bare `pytest` also works when `.venv` is active.)
 - **Interchangeable (`python tools/constraint_roulette.py` vs. `python -m tools.constraint_roulette`):** Use whichever you prefer when running from the repository root.
+
+---
+
+## Running Exercises: All Exercise Types & Modes
+
+Every exercise type in this repository and one copy-pasteable command for each supported mode:
+
+### 1. Constraint Roulette Architecture Drills (`tools/constraint_roulette.py`)
+```bash
+# Default random 15-minute drill across any tier (entry, mid, senior) with live timer
+python tools/constraint_roulette.py --timer
+
+# Tier-filtered drill with custom constraint count (1-4) and timebox (min 5m)
+python tools/constraint_roulette.py --tier senior --constraints 3 --minutes 20 --timer
+
+# Reproducible drill using a fixed seed (share seed for peer mock interviews)
+python tools/constraint_roulette.py --tier mid --seed 42
+
+# Custom output directory + timestamped drill filename (instead of sequential 001-slug.md) without timer
+python tools/constraint_roulette.py --tier entry --constraints 1 --out-dir ./workspace/my_adrs --naming drill
+
+# Equivalent module invocation (or Makefile shortcut for timed senior drill)
+python -m tools.constraint_roulette --tier senior --timer
+make drill
+```
+
+### 2. ADR Completeness Grading (`adrs/*.md`)
+```bash
+# Grade a single ADR file
+python tools/constraint_roulette.py --grade adrs/001-raw-log-ingestion-storage-format.md
+
+# Grade multiple specific ADR files
+python tools/constraint_roulette.py --grade adrs/001-raw-log-ingestion-storage-format.md adrs/008-gdpr-crypto-shredding-lakehouse-erasure.md
+
+# Grade all ADRs at once (built-in wildcard expansion works on Windows cmd, PowerShell, macOS, and Linux)
+python tools/constraint_roulette.py --grade adrs/*.md
+
+# Makefile shortcut (grades all ADRs)
+make grade
+```
+
+### 3. Python OOP Blueprints (`blueprints/s01_*` – `s04_*`, `s06_*` – `s10_*`)
+> Blueprint files are reusable library modules (no `__main__` CLI). Run them via `pytest` or import them from your own scripts in `workspace/`.
+
+```bash
+# Run all blueprint + CLI unit tests
+python -m pytest -v tests/
+
+# Run by difficulty suite (Entry/Mid blueprints, Senior blueprints, or CLI)
+python -m pytest -v tests/test_blueprints_entry_mid.py
+python -m pytest -v tests/test_blueprints_senior.py
+python -m pytest -v tests/test_constraint_roulette.py
+
+# Run a single blueprint exercise by keyword (-k) or exact test node ID
+python -m pytest -v tests/ -k s08
+python -m pytest -v tests/test_blueprints_senior.py::test_s08_crypto_shredding_erases_pii_and_preserves_financials
+
+# Lint all Python code (tools, blueprints, tests)
+python -m ruff check tools/ blueprints/ tests/
+
+# Makefile shortcuts
+make test
+make lint
+```
+
+### 4. Optional PySpark Blueprint (`blueprints/s05_skew_salted_join`)
+> `s05_skew_salted_join` is excluded from the default `pytest` suite because PySpark + Java JDK are optional. After installing `pyspark` and a compatible JDK, run it in local Spark mode:
+
+```bash
+python -c "from pyspark.sql import SparkSession; from blueprints.s05_skew_salted_join.s05_skew_salted_join import IsolatedSaltedSkewJoin, SkewJoinConfig; spark = SparkSession.builder.master('local[2]').appName('s05-demo').getOrCreate(); left = spark.createDataFrame([('hot', 1), ('hot', 2), ('cold', 3)], ['user_id', 'imp']); right = spark.createDataFrame([('hot', 'click'), ('cold', 'click')], ['user_id', 'act']); IsolatedSaltedSkewJoin(spark, SkewJoinConfig(salt_buckets=4, skew_row_threshold=2)).execute(left, right).show(); spark.stop()"
+```
+
+### 5. Optional Docker-Backed Integration Exercises (`docker-compose.yml` + `workspace/`)
+```bash
+# Validate .env and compose configuration, then start MinIO, Postgres (CDC), Kafka, and Valkey
+docker compose config
+docker compose up -d
+docker compose ps
+
+# Run a custom host-side integration script against localhost services (Postgres 5432, Kafka 9092, MinIO 9000, Valkey 6379)
+python workspace/<your_lab_script>.py
+
+# Stop containers (keep volumes) or stop and wipe all volumes for a fresh reset
+docker compose down
+docker compose down -v
+
+# Makefile shortcuts (start stack / stop and wipe volumes)
+make up
+make down
+```
 
 ---
 
@@ -182,15 +272,3 @@ System Instruction: Act as a Principal Software Architect and Staff Data Enginee
 2. **Constraint Compatibility Graph & Domain Realism:** Identify any subtle logical contradictions between scenarios and constraints (e.g., pairing a 50,000 events/day scenario with a 10x flash-skew constraint where scale remains trivial, or pairing `C-SOVEREIGN-EU` with a non-EU scenario) and propose a constraint-scoring or tag-affinity rules engine.
 3. **Interactive Self-Grading & AI Evaluation Hook:** Extend the CLI with a `--grade <adr_file_path>` subcommand that parses a completed Markdown ADR, verifies structural completeness (scale math formulas present, >= 2 rejected alternatives, explicit trade-offs, and failure recovery steps), and outputs a ready-to-paste rubric prompt for an LLM interviewer to score the candidate's response from 1 to 5.
 4. **Unit Testing & Edge Cases:** Provide a clean `pytest` test suite covering deterministic seeding, incompatible constraint filtering, path traversal/slug sanitization, and CLI argument validation.
-
-# 1. Random 15-minute drill across any tier (entry, mid, senior) with live countdown timer
-python tools/constraint_roulette.py --timer
-
-# 2. Senior-only drill with 3 stacked constraints and a 20-minute timebox
-python tools/constraint_roulette.py --tier senior --constraints 3 --minutes 20 --timer
-
-# 3. Reproducible drill for peer mock interviews (share the integer seed)
-python tools/constraint_roulette.py --tier mid --seed 42
-
-# 4. Entry-level drill saved to a custom ADR folder without starting the countdown timer
-python tools/constraint_roulette.py --tier entry --constraints 1 --out-dir ./my_adrs

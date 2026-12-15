@@ -1,7 +1,9 @@
+import hashlib
 from abc import ABC, abstractmethod
 from dataclasses import dataclass
 from datetime import datetime, timedelta
-import hashlib
+from typing import Self
+
 import duckdb
 
 
@@ -116,7 +118,7 @@ class DuckDbScd2CustomerLoader(DimensionLoader):
     def close(self) -> None:
         self._conn.close()
 
-    def __enter__(self) -> "DuckDbScd2CustomerLoader":
+    def __enter__(self) -> Self:
         return self
 
     def __exit__(self, exc_type, exc_val, exc_tb) -> None:

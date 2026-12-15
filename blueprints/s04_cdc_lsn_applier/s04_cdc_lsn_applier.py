@@ -1,8 +1,8 @@
 from abc import ABC, abstractmethod
 from dataclasses import dataclass
-from typing import Literal
-import duckdb
+from typing import Literal, Self
 
+import duckdb
 
 CdcOp = Literal["c", "u", "d", "r"]  # create, update, delete, read(snapshot)
 
@@ -113,7 +113,7 @@ class IcebergStyleCdcApplier(CdcSinkApplier):
     def close(self) -> None:
         self._conn.close()
 
-    def __enter__(self) -> "IcebergStyleCdcApplier":
+    def __enter__(self) -> Self:
         return self
 
     def __exit__(self, exc_type, exc_val, exc_tb) -> None:

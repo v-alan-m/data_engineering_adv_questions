@@ -1,7 +1,6 @@
 from abc import ABC, abstractmethod
 from collections import deque
 from dataclasses import dataclass
-from typing import Deque
 
 
 @dataclass(frozen=True)
@@ -48,15 +47,15 @@ class UnifiedPaneFeatureEngine(FeatureProcessor):
     MAX_RETENTION_SEC = 86_400
 
     def __init__(self) -> None:
-        self._state: dict[str, Deque[MinutePane]] = {}
+        self._state: dict[str, deque[MinutePane]] = {}
         self._watermarks: dict[str, int] = {}
 
-    def _evict_expired_panes(self, panes: Deque[MinutePane], current_ts: int) -> None:
+    def _evict_expired_panes(self, panes: deque[MinutePane], current_ts: int) -> None:
         cutoff_minute = (current_ts - self.MAX_RETENTION_SEC) // self.PANE_WIDTH_SEC
         while panes and panes[0].minute_epoch < cutoff_minute:
             panes.popleft()
 
-    def _get_or_insert_pane(self, panes: Deque[MinutePane], event_minute: int) -> MinutePane:
+    def _get_or_insert_pane(self, panes: deque[MinutePane], event_minute: int) -> MinutePane:
         if not panes or panes[-1].minute_epoch < event_minute:
             pane = MinutePane(minute_epoch=event_minute)
             panes.append(pane)
@@ -88,7 +87,7 @@ class UnifiedPaneFeatureEngine(FeatureProcessor):
         return self._materialize_vector(tx.card_token, panes, watermark)
 
     def _materialize_vector(
-        self, card_token: str, panes: Deque[MinutePane], as_of_ts: int
+        self, card_token: str, panes: deque[MinutePane], as_of_ts: int
     ) -> FraudFeatureVector:
         min_10m = (as_of_ts - 600) // self.PANE_WIDTH_SEC
         min_1h = (as_of_ts - 3600) // self.PANE_WIDTH_SEC
